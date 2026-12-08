@@ -22,28 +22,29 @@
   .vrow{display:flex;gap:9px;align-items:center;justify-content:flex-end;padding:7px 16px 0;font-size:12px;color:var(--mut)}
   .vrow select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;
                padding:6px 8px;font-size:13px;max-width:62%}
-  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 18px;gap:9px;min-height:0}
-  .name{font-size:29px;font-weight:800;text-align:center;line-height:1.05;margin:0}
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 18px;gap:9px;min-height:0;overflow:hidden}
+  .name{font-size:26px;font-weight:800;text-align:center;line-height:1.05;margin:0}
   .side{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
         background:var(--accent);color:#15171a;padding:3px 12px;border-radius:20px}
   .side.hide{display:none}
   .cues{max-width:640px;width:100%;margin:2px auto 0;text-align:center}
   .cues ul{list-style:none;margin:0;padding:0}
-  .cues li{font-size:15.5px;line-height:1.5;color:var(--mut);margin:3px 0}
+  .cues li{font-size:18px;line-height:1.55;color:var(--ink);margin:5px 0}
   .cues li::before{content:"\2022  ";color:var(--accent);font-weight:800}
-  .mid{flex:1;display:flex;align-items:center;justify-content:center;gap:20px;width:100%;min-height:0}
-  .ring{position:relative;width:200px;height:200px;flex:none}
+  .mid{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;width:100%;min-height:0}
+  .ring{position:relative;width:168px;height:168px;flex:none}
   .ring svg{transform:rotate(-90deg)}
   .ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .ring .num b{font-size:62px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
-  .ring .num span{font-size:11px;color:var(--mut);letter-spacing:.8px;margin-top:3px;text-align:center}
-  .fig{flex:none;height:min(42vh,320px);display:flex;align-items:center;justify-content:center}
+  .ring .num b{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  .ring .num span{font-size:10px;color:var(--mut);letter-spacing:.8px;margin-top:3px;text-align:center}
+  .fig{flex:none;height:min(32vh,250px);display:flex;align-items:center;justify-content:center}
   .fig img{max-height:100%;max-width:40vw;object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
   .fig.empty{display:none}
   .next{color:var(--mut);font-size:16px;text-align:center;max-width:620px}
   .next b{color:var(--ink)}
   .controls{display:flex;gap:10px;padding:12px 14px 18px;align-items:center;justify-content:center;
-            padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+            padding-bottom:calc(18px + env(safe-area-inset-bottom));
+            background:var(--bg);position:relative;z-index:3;border-top:1px solid var(--line)}
   button{font-family:inherit;border:none;border-radius:14px;font-weight:700;cursor:pointer}
   .ctl{background:var(--card);color:var(--ink);border:1px solid var(--line);width:58px;height:58px;font-size:22px}
   .ctl:active{background:#222835}
@@ -56,10 +57,11 @@
   .test .num b{color:var(--go)}
   .done .num b{font-size:40px}
   @media (max-width:560px){
-    .mid{flex-direction:column;gap:12px}
-    .fig{height:min(32vh,240px)} .fig img{max-width:70vw}
-    .ring{width:164px;height:164px} .ring .num b{font-size:50px}
-    .name{font-size:24px}
+    .stage{gap:7px;padding-top:4px}
+    .mid{flex-direction:column;gap:8px}
+    .fig{height:min(20vh,165px)} .fig img{max-width:58vw}
+    .ring{width:138px;height:138px} .ring .num b{font-size:38px}
+    .name{font-size:22px} .cues li{font-size:16.5px;margin:4px 0}
   }
 </style></head>
 <body>
@@ -100,7 +102,7 @@
 <script>
 const IMAGES = window.IMAGES;
 const P = window.PHASES;
-const nSteps = P.filter(p=>p.kind==='work'||p.kind==='test').length;
+const nSteps = P.filter(p=>p.kind==='work'||p.kind==='test'||p.kind==='cadence').length;
 
 // ---- audio ----
 let AC=null, voiceOn=true, beepOn=true;
@@ -141,13 +143,22 @@ function say(text){ if(!voiceOn||!text||!('speechSynthesis' in window)) return; 
 const C=565.48;
 let idx=-1, remMs=0, running=false, lastTs=0, lastWhole=-1;
 const $=id=>document.getElementById(id);
+const NUM=['','one','two','three','four','five','six','seven','eight','nine','ten'];
+function buildCadence(p){ if(p._ev) return; const ev={}; let t=0;
+  for(let r=1;r<=p.reps;r++){ for(const s of p.seg){ const label=s[0], dur=s[1], cnt=(s[2]!==false);
+    for(let k=0;k<dur;k++){
+      let n, sy;
+      if(cnt){ n=k+1; sy=(k===0?label+', ':'')+NUM[k+1]; }
+      else { n=r; sy=(k===0?label:''); }
+      ev[t]={label:label.toUpperCase(), n:n, say:sy, rep:r}; t++; } } }
+  p._total=t; p._ev=ev; }
 
 function render(){
   const p = idx<0 ? null : P[idx]; const stage=$('stage');
   stage.className='stage'+(p? (p.kind==='rest'?' rest':(p.kind==='test'?' test':'')) : '');
   if(!p) return;
   $('section').innerHTML=p.section;
-  let step=0; for(let i=0;i<=idx;i++) if(P[i].kind==='work'||P[i].kind==='test') step++;
+  let step=0; for(let i=0;i<=idx;i++) if(P[i].kind==='work'||P[i].kind==='test'||P[i].kind==='cadence') step++;
   $('count').textContent = (p.kind==='rest') ? 'Get ready' : ('Step '+step+' / '+nSteps);
   $('name').innerHTML=p.name;
   const side=$('side'); if(p.side){ side.innerHTML=p.side; side.classList.remove('hide'); } else side.classList.add('hide');
@@ -157,6 +168,15 @@ function render(){
 }
 function updateClock(){
   const p=P[idx]; if(!p) return;
+  if(p.kind==='cadence'){
+    const es=Math.min(Math.floor((p._total*1000-remMs)/1000), p._total-1);
+    const e=p._ev[es]||{label:'',n:''};
+    $('num').textContent=e.n; $('numsub').textContent=e.label;
+    const col = e.label==='HOLD'?'#ffd21f':((e.label==='LIFT'||e.label==='JUMP')?'#35d07f':'#9aa3b0');
+    $('prog').setAttribute('stroke-dashoffset', C*(1-remMs/(p._total*1000)));
+    $('prog').setAttribute('stroke', col);
+    $('barfill').style.width=(100*(idx+1-remMs/(p._total*1000))/P.length)+'%'; return;
+  }
   if(p.kind==='test'){
     const e=Math.floor(remMs/1000); $('num').textContent=e; $('numsub').textContent='SEC \u00b7 EYES CLOSED';
     $('prog').setAttribute('stroke-dashoffset', C*(1-Math.min(remMs/60000,1)));
@@ -169,8 +189,10 @@ function updateClock(){
   $('prog').setAttribute('stroke', p.kind==='rest'?'#9aa3b0':(s<=3?'#ff5a5f':'#ffd21f'));
   $('barfill').style.width=(100*(idx+1-frac)/P.length)+'%';
 }
-function enter(i){ idx=i; if(idx>=P.length){ finish(); return; }
-  const p=P[idx]; remMs = p.kind==='test' ? 0 : p.sec*1000; lastWhole = p.kind==='test' ? -1 : p.sec;
+function enter(i){ idx=i; if(idx>=P.length){ finish(); return; } const p=P[idx];
+  if(p.kind==='cadence'){ buildCadence(p); remMs=p._total*1000; lastWhole=-1; }
+  else if(p.kind==='test'){ remMs=0; lastWhole=-1; }
+  else { remMs=p.sec*1000; lastWhole=p.sec; }
   render(); say(p.say); }
 function finish(){ running=false; $('play').textContent='DONE'; $('play').classList.add('pause');
   $('stage').className='stage done'; $('section').textContent='Complete'; $('count').textContent='';
@@ -185,6 +207,10 @@ function loop(ts){
       remMs+=dt; const e=Math.floor(remMs/1000);
       if(e!==lastWhole){ lastWhole=e; if(e===10) tick(); if(e===30) go(); }
       updateClock();
+    } else if(p && p.kind==='cadence'){
+      remMs-=dt; const es=Math.floor((p._total*1000-remMs)/1000);
+      if(es!==lastWhole){ lastWhole=es; const e=p._ev[es]; if(e){ if(e.say) say(e.say); tick(); } }
+      if(remMs<=0){ go(); enter(idx+1); } else updateClock();
     } else {
       remMs-=dt; const whole=Math.ceil(remMs/1000);
       if(whole!==lastWhole){ lastWhole=whole; if(whole>0&&whole<=3) tick(); }
