@@ -1,0 +1,214 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Movement App</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Movement">
+<style>
+  :root{ --bg:#0f1115; --card:#1a1e26; --line:#2a2f3a; --ink:#f3f5f8; --mut:#9aa3b0;
+         --accent:#ffd21f; --go:#35d07f; --warn:#ff5a5f; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+       display:flex;flex-direction:column;overflow:hidden}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:10px}
+  .section{font-size:13px;font-weight:800;letter-spacing:1.2px;color:var(--accent);text-transform:uppercase}
+  .count{font-size:12px;color:var(--mut)}
+  .bar{height:4px;background:var(--line);border-radius:4px;margin:0 16px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+  .vrow{display:flex;gap:9px;align-items:center;justify-content:flex-end;padding:7px 16px 0;font-size:12px;color:var(--mut)}
+  .vrow select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;
+               padding:6px 8px;font-size:13px;max-width:62%}
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 18px;gap:9px;min-height:0}
+  .name{font-size:29px;font-weight:800;text-align:center;line-height:1.05;margin:0}
+  .side{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
+        background:var(--accent);color:#15171a;padding:3px 12px;border-radius:20px}
+  .side.hide{display:none}
+  .cues{max-width:640px;width:100%;margin:2px auto 0;text-align:center}
+  .cues ul{list-style:none;margin:0;padding:0}
+  .cues li{font-size:15.5px;line-height:1.5;color:var(--mut);margin:3px 0}
+  .cues li::before{content:"\2022  ";color:var(--accent);font-weight:800}
+  .mid{flex:1;display:flex;align-items:center;justify-content:center;gap:20px;width:100%;min-height:0}
+  .ring{position:relative;width:200px;height:200px;flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .num b{font-size:62px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  .ring .num span{font-size:11px;color:var(--mut);letter-spacing:.8px;margin-top:3px;text-align:center}
+  .fig{flex:none;height:min(42vh,320px);display:flex;align-items:center;justify-content:center}
+  .fig img{max-height:100%;max-width:40vw;object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+  .fig.empty{display:none}
+  .next{color:var(--mut);font-size:16px;text-align:center;max-width:620px}
+  .next b{color:var(--ink)}
+  .controls{display:flex;gap:10px;padding:12px 14px 18px;align-items:center;justify-content:center;
+            padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  button{font-family:inherit;border:none;border-radius:14px;font-weight:700;cursor:pointer}
+  .ctl{background:var(--card);color:var(--ink);border:1px solid var(--line);width:58px;height:58px;font-size:22px}
+  .ctl:active{background:#222835}
+  .play{background:var(--go);color:#07130c;width:92px;height:66px;font-size:17px;letter-spacing:.5px}
+  .play.pause{background:var(--accent);color:#15171a}
+  .toggles{position:absolute;top:12px;right:14px;display:flex;gap:8px}
+  .tg{background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:20px;font-size:12px;font-weight:700;padding:7px 11px}
+  .tg.on{color:var(--ink);border-color:var(--accent)}
+  .rest .name{color:var(--accent)}
+  .test .num b{color:var(--go)}
+  .done .num b{font-size:40px}
+  @media (max-width:560px){
+    .mid{flex-direction:column;gap:12px}
+    .fig{height:min(32vh,240px)} .fig img{max-width:70vw}
+    .ring{width:164px;height:164px} .ring .num b{font-size:50px}
+    .name{font-size:24px}
+  }
+</style></head>
+<body>
+  <div class="toggles">
+    <button class="tg on" id="tgVoice">Voice</button>
+    <button class="tg on" id="tgBeep">Beeps</button>
+  </div>
+  <div class="top"><div class="section" id="section">Ready</div><div class="count" id="count"></div></div>
+  <div class="bar"><i id="barfill"></i></div>
+  <div class="vrow"><label for="voiceSel">Voice</label><select id="voiceSel"></select></div>
+
+  <div class="stage" id="stage">
+    <div class="side hide" id="side"></div>
+    <h1 class="name" id="name">Movement App</h1>
+    <div class="cues" id="cues"></div>
+    <div class="mid">
+      <div class="fig empty" id="fig"><img id="figimg" alt=""></div>
+      <div class="ring">
+        <svg width="200" height="200" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="90" fill="none" stroke="#2a2f3a" stroke-width="12"/>
+          <circle id="prog" cx="100" cy="100" r="90" fill="none" stroke="#ffd21f" stroke-width="12"
+                  stroke-linecap="round" stroke-dasharray="565.48" stroke-dashoffset="565.48"/>
+        </svg>
+        <div class="num"><b id="num">--</b><span id="numsub"></span></div>
+      </div>
+    </div>
+    <div class="next" id="next">Press <b>Start</b>. Keep your sound on &mdash; it talks you through every move, counts you down, and beeps the last 3 seconds. Barefoot, and start each move with your weaker side.</div>
+  </div>
+
+  <div class="controls">
+    <button class="ctl" id="prev">&#9664;&#9664;</button>
+    <button class="play" id="play">START</button>
+    <button class="ctl" id="skip">&#9654;&#9654;</button>
+    <button class="ctl" id="restart">&#8635;</button>
+  </div>
+
+<script src="data.js"></script>
+<script>
+const IMAGES = window.IMAGES;
+const P = window.PHASES;
+const nSteps = P.filter(p=>p.kind==='work'||p.kind==='test').length;
+
+// ---- audio ----
+let AC=null, voiceOn=true, beepOn=true;
+function initAudio(){ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); } if(AC.state==='suspended') AC.resume(); }
+function beep(freq,dur,vol){ if(!beepOn||!AC) return;
+  const o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; o.frequency.value=freq;
+  o.connect(g); g.connect(AC.destination); const t=AC.currentTime;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.5,t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.start(t); o.stop(t+dur+0.02); }
+function tick(){ beep(880,0.09,0.35); }
+function go(){ beep(1320,0.45,0.6); }
+function switchBeep(){ beep(520,0.18,0.5); setTimeout(()=>beep(520,0.18,0.5),200); }
+
+// ---- voices ----
+let VOICES=[], chosen=null;
+const PREF=['natural','aria','jenny','ava','samantha','serena','siri','google us english',
+            'google uk english female','libby','sonia','michelle','zira'];
+function scoreVoice(v){ const n=(v.name||'').toLowerCase(); let s=0;
+  for(let i=0;i<PREF.length;i++){ if(n.includes(PREF[i])){ s=100-i; break; } }
+  if(/online|natural|neural|premium|enhanced/.test(n)) s+=30;
+  if((v.lang||'').toLowerCase()==='en-us') s+=5;
+  if(v.localService===false) s+=3; return s; }
+function loadVoices(){ const all=speechSynthesis.getVoices().filter(v=>(v.lang||'').toLowerCase().startsWith('en'));
+  if(!all.length) return; VOICES=all.slice().sort((a,b)=>scoreVoice(b)-scoreVoice(a));
+  const sel=document.getElementById('voiceSel'); sel.innerHTML='';
+  VOICES.forEach((v,i)=>{ const o=document.createElement('option'); o.value=i;
+    o.textContent=v.name.replace(/ \(.*\)/,'')+(v.localService===false?' \u2601':''); sel.appendChild(o); });
+  if(!chosen){ chosen=VOICES[0]; sel.value=0; } else { const k=VOICES.indexOf(chosen); if(k>=0) sel.value=k; } }
+if('speechSynthesis' in window){ speechSynthesis.onvoiceschanged=loadVoices; loadVoices(); }
+document.getElementById('voiceSel').addEventListener('change',function(){ chosen=VOICES[+this.value]||null;
+  try{ const u=new SpeechSynthesisUtterance('Okay, this is the voice.'); if(chosen)u.voice=chosen; u.rate=0.95;
+       speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} });
+function say(text){ if(!voiceOn||!text||!('speechSynthesis' in window)) return; try{ speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.replace(/&mdash;/g,'-').replace(/&amp;/g,'and').replace(/&middot;|&ndash;/g,',').replace(/&#?\w+;/g,''));
+  if(chosen) u.voice=chosen; u.rate=0.95; u.pitch=1.02; speechSynthesis.speak(u);}catch(e){} }
+
+// ---- engine ----
+const C=565.48;
+let idx=-1, remMs=0, running=false, lastTs=0, lastWhole=-1;
+const $=id=>document.getElementById(id);
+
+function render(){
+  const p = idx<0 ? null : P[idx]; const stage=$('stage');
+  stage.className='stage'+(p? (p.kind==='rest'?' rest':(p.kind==='test'?' test':'')) : '');
+  if(!p) return;
+  $('section').innerHTML=p.section;
+  let step=0; for(let i=0;i<=idx;i++) if(P[i].kind==='work'||P[i].kind==='test') step++;
+  $('count').textContent = (p.kind==='rest') ? 'Get ready' : ('Step '+step+' / '+nSteps);
+  $('name').innerHTML=p.name;
+  const side=$('side'); if(p.side){ side.innerHTML=p.side; side.classList.remove('hide'); } else side.classList.add('hide');
+  const fig=$('fig'); if(p.img){ $('figimg').src=IMAGES[p.img]; fig.classList.remove('empty'); } else fig.classList.add('empty');
+  const cues=$('cues'); cues.innerHTML = p.cues ? '<ul>'+p.cues.map(c=>'<li>'+c+'</li>').join('')+'</ul>' : '';
+  $('next').style.display='none'; updateClock();
+}
+function updateClock(){
+  const p=P[idx]; if(!p) return;
+  if(p.kind==='test'){
+    const e=Math.floor(remMs/1000); $('num').textContent=e; $('numsub').textContent='SEC \u00b7 EYES CLOSED';
+    $('prog').setAttribute('stroke-dashoffset', C*(1-Math.min(remMs/60000,1)));
+    $('prog').setAttribute('stroke', e>=30?'#35d07f':(e>=10?'#ffd21f':'#9aa3b0'));
+    $('barfill').style.width=(100*(idx)/P.length)+'%'; return;
+  }
+  const s=Math.max(0,Math.ceil(remMs/1000)); $('num').textContent=s;
+  $('numsub').textContent = p.kind==='rest'?'GET READY':'SECONDS';
+  const frac=remMs/(p.sec*1000); $('prog').setAttribute('stroke-dashoffset', C*(1-frac));
+  $('prog').setAttribute('stroke', p.kind==='rest'?'#9aa3b0':(s<=3?'#ff5a5f':'#ffd21f'));
+  $('barfill').style.width=(100*(idx+1-frac)/P.length)+'%';
+}
+function enter(i){ idx=i; if(idx>=P.length){ finish(); return; }
+  const p=P[idx]; remMs = p.kind==='test' ? 0 : p.sec*1000; lastWhole = p.kind==='test' ? -1 : p.sec;
+  render(); say(p.say); }
+function finish(){ running=false; $('play').textContent='DONE'; $('play').classList.add('pause');
+  $('stage').className='stage done'; $('section').textContent='Complete'; $('count').textContent='';
+  $('name').textContent='All done \u2014 nice work'; $('side').classList.add('hide'); $('fig').classList.add('empty');
+  $('cues').innerHTML='<ul><li>Give your weaker side one extra round of anything that felt shaky</li></ul>';
+  $('num').textContent='\u2713'; $('numsub').textContent=''; $('prog').setAttribute('stroke-dashoffset',0);
+  $('prog').setAttribute('stroke','#35d07f'); $('barfill').style.width='100%'; say('All done. Nice work. Give your weaker side one extra round of anything that felt shaky.'); }
+function loop(ts){
+  if(running){
+    if(!lastTs) lastTs=ts; const dt=ts-lastTs; lastTs=ts; const p=P[idx];
+    if(p && p.kind==='test'){
+      remMs+=dt; const e=Math.floor(remMs/1000);
+      if(e!==lastWhole){ lastWhole=e; if(e===10) tick(); if(e===30) go(); }
+      updateClock();
+    } else {
+      remMs-=dt; const whole=Math.ceil(remMs/1000);
+      if(whole!==lastWhole){ lastWhole=whole; if(whole>0&&whole<=3) tick(); }
+      if(remMs<=0){ (P[idx].kind==='rest')?switchBeep():go(); enter(idx+1); } else updateClock();
+    }
+  } else lastTs=0;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---- controls ----
+function start(){ initAudio(); if(idx<0) enter(0); running=true; $('play').textContent='PAUSE'; $('play').classList.add('pause'); }
+function pause(){ running=false; $('play').textContent='RESUME'; $('play').classList.remove('pause'); speechSynthesis.cancel(); }
+$('play').onclick=()=>{ if($('play').textContent==='DONE') return; running?pause():start(); };
+$('skip').onclick=()=>{ initAudio(); enter(idx<0?0:idx+1); };
+$('prev').onclick=()=>{ initAudio(); enter(idx<=0?0:idx-1); };
+$('restart').onclick=()=>{ running=false; idx=-1; $('play').textContent='START'; $('play').classList.remove('pause');
+  $('stage').className='stage'; $('section').textContent='Ready'; $('count').textContent='';
+  $('name').textContent='Movement App'; $('side').classList.add('hide'); $('fig').classList.add('empty');
+  $('cues').innerHTML=''; $('num').textContent='--'; $('numsub').textContent=''; $('prog').setAttribute('stroke-dashoffset',C);
+  $('barfill').style.width='0'; $('next').style.display=''; speechSynthesis.cancel(); };
+$('tgVoice').onclick=function(){ voiceOn=!voiceOn; this.classList.toggle('on',voiceOn); if(!voiceOn) speechSynthesis.cancel(); };
+$('tgBeep').onclick=function(){ beepOn=!beepOn; this.classList.toggle('on',beepOn); };
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && AC && AC.state==='suspended') AC.resume(); });
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body></html>
