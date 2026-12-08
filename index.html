@@ -31,15 +31,15 @@
   .cues ul{list-style:none;margin:0;padding:0}
   .cues li{font-size:18px;line-height:1.55;color:var(--ink);margin:5px 0}
   .cues li::before{content:"\2022  ";color:var(--accent);font-weight:800}
-  .mid{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;width:100%;min-height:0}
-  .ring{position:relative;width:168px;height:168px;flex:none}
-  .ring svg{transform:rotate(-90deg)}
-  .ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .ring .num b{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
-  .ring .num span{font-size:10px;color:var(--mut);letter-spacing:.8px;margin-top:3px;text-align:center}
-  .fig{flex:none;height:min(32vh,250px);display:flex;align-items:center;justify-content:center}
-  .fig img{max-height:100%;max-width:40vw;object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+  .fig{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}
+  .fig img{max-height:100%;max-width:62vw;object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
   .fig.empty{display:none}
+  .timer{width:100%;max-width:560px;margin:4px auto 0;flex:none}
+  .tnum{display:flex;align-items:baseline;justify-content:center;gap:10px}
+  .tnum b{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  .tnum span{font-size:11px;color:var(--mut);letter-spacing:.8px}
+  .tbar{height:12px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:9px}
+  .tbar>i{display:block;height:100%;width:100%;background:var(--accent);border-radius:8px;transition:width .15s linear}
   .next{color:var(--mut);font-size:16px;text-align:center;max-width:620px}
   .next b{color:var(--ink)}
   .controls{display:flex;gap:10px;padding:12px 14px 18px;align-items:center;justify-content:center;
@@ -54,13 +54,11 @@
   .tg{background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:20px;font-size:12px;font-weight:700;padding:7px 11px}
   .tg.on{color:var(--ink);border-color:var(--accent)}
   .rest .name{color:var(--accent)}
-  .test .num b{color:var(--go)}
-  .done .num b{font-size:40px}
+  .done .tnum b{font-size:40px;color:var(--go)}
   @media (max-width:560px){
     .stage{gap:7px;padding-top:4px}
-    .mid{flex-direction:column;gap:8px}
-    .fig{height:min(20vh,165px)} .fig img{max-width:58vw}
-    .ring{width:138px;height:138px} .ring .num b{font-size:38px}
+    .fig img{max-width:72vw}
+    .tnum b{font-size:40px}
     .name{font-size:22px} .cues li{font-size:16.5px;margin:4px 0}
   }
 </style></head>
@@ -77,16 +75,10 @@
     <div class="side hide" id="side"></div>
     <h1 class="name" id="name">Movement App</h1>
     <div class="cues" id="cues"></div>
-    <div class="mid">
-      <div class="fig empty" id="fig"><img id="figimg" alt=""></div>
-      <div class="ring">
-        <svg width="200" height="200" viewBox="0 0 200 200">
-          <circle cx="100" cy="100" r="90" fill="none" stroke="#2a2f3a" stroke-width="12"/>
-          <circle id="prog" cx="100" cy="100" r="90" fill="none" stroke="#ffd21f" stroke-width="12"
-                  stroke-linecap="round" stroke-dasharray="565.48" stroke-dashoffset="565.48"/>
-        </svg>
-        <div class="num"><b id="num">--</b><span id="numsub"></span></div>
-      </div>
+    <div class="fig empty" id="fig"><img id="figimg" alt=""></div>
+    <div class="timer">
+      <div class="tnum"><b id="num">--</b><span id="numsub"></span></div>
+      <div class="tbar"><i id="tfill"></i></div>
     </div>
     <div class="next" id="next">Press <b>Start</b>. Keep your sound on &mdash; it talks you through every move, counts you down, and beeps the last 3 seconds. Barefoot, and start each move with your weaker side.</div>
   </div>
@@ -173,20 +165,19 @@ function updateClock(){
     const e=p._ev[es]||{label:'',n:''};
     $('num').textContent=e.n; $('numsub').textContent=e.label;
     const col = e.label==='HOLD'?'#ffd21f':((e.label==='LIFT'||e.label==='JUMP')?'#35d07f':'#9aa3b0');
-    $('prog').setAttribute('stroke-dashoffset', C*(1-remMs/(p._total*1000)));
-    $('prog').setAttribute('stroke', col);
+    $('tfill').style.width=(100*remMs/(p._total*1000))+'%'; $('tfill').style.background=col;
     $('barfill').style.width=(100*(idx+1-remMs/(p._total*1000))/P.length)+'%'; return;
   }
   if(p.kind==='test'){
     const e=Math.floor(remMs/1000); $('num').textContent=e; $('numsub').textContent='SEC \u00b7 EYES CLOSED';
-    $('prog').setAttribute('stroke-dashoffset', C*(1-Math.min(remMs/60000,1)));
-    $('prog').setAttribute('stroke', e>=30?'#35d07f':(e>=10?'#ffd21f':'#9aa3b0'));
+    $('tfill').style.width=(100*Math.min(remMs/60000,1))+'%';
+    $('tfill').style.background=e>=30?'#35d07f':(e>=10?'#ffd21f':'#9aa3b0');
     $('barfill').style.width=(100*(idx)/P.length)+'%'; return;
   }
   const s=Math.max(0,Math.ceil(remMs/1000)); $('num').textContent=s;
   $('numsub').textContent = p.kind==='rest'?'GET READY':'SECONDS';
-  const frac=remMs/(p.sec*1000); $('prog').setAttribute('stroke-dashoffset', C*(1-frac));
-  $('prog').setAttribute('stroke', p.kind==='rest'?'#9aa3b0':(s<=3?'#ff5a5f':'#ffd21f'));
+  const frac=remMs/(p.sec*1000); $('tfill').style.width=(100*frac)+'%';
+  $('tfill').style.background = p.kind==='rest'?'#9aa3b0':(s<=3?'#ff5a5f':'#ffd21f');
   $('barfill').style.width=(100*(idx+1-frac)/P.length)+'%';
 }
 function enter(i){ idx=i; if(idx>=P.length){ finish(); return; } const p=P[idx];
@@ -198,8 +189,8 @@ function finish(){ running=false; $('play').textContent='DONE'; $('play').classL
   $('stage').className='stage done'; $('section').textContent='Complete'; $('count').textContent='';
   $('name').textContent='All done \u2014 nice work'; $('side').classList.add('hide'); $('fig').classList.add('empty');
   $('cues').innerHTML='<ul><li>Give your weaker side one extra round of anything that felt shaky</li></ul>';
-  $('num').textContent='\u2713'; $('numsub').textContent=''; $('prog').setAttribute('stroke-dashoffset',0);
-  $('prog').setAttribute('stroke','#35d07f'); $('barfill').style.width='100%'; say('All done. Nice work. Give your weaker side one extra round of anything that felt shaky.'); }
+  $('num').textContent='\u2713'; $('numsub').textContent=''; $('tfill').style.width='100%';
+  $('tfill').style.background='#35d07f'; $('barfill').style.width='100%'; say('All done. Nice work. Give your weaker side one extra round of anything that felt shaky.'); }
 function loop(ts){
   if(running){
     if(!lastTs) lastTs=ts; const dt=ts-lastTs; lastTs=ts; const p=P[idx];
@@ -230,7 +221,7 @@ $('prev').onclick=()=>{ initAudio(); enter(idx<=0?0:idx-1); };
 $('restart').onclick=()=>{ running=false; idx=-1; $('play').textContent='START'; $('play').classList.remove('pause');
   $('stage').className='stage'; $('section').textContent='Ready'; $('count').textContent='';
   $('name').textContent='Movement App'; $('side').classList.add('hide'); $('fig').classList.add('empty');
-  $('cues').innerHTML=''; $('num').textContent='--'; $('numsub').textContent=''; $('prog').setAttribute('stroke-dashoffset',C);
+  $('cues').innerHTML=''; $('num').textContent='--'; $('numsub').textContent=''; $('tfill').style.width='100%';
   $('barfill').style.width='0'; $('next').style.display=''; speechSynthesis.cancel(); };
 $('tgVoice').onclick=function(){ voiceOn=!voiceOn; this.classList.toggle('on',voiceOn); if(!voiceOn) speechSynthesis.cancel(); };
 $('tgBeep').onclick=function(){ beepOn=!beepOn; this.classList.toggle('on',beepOn); };
