@@ -136,11 +136,11 @@ const C=565.48;
 let idx=-1, remMs=0, running=false, lastTs=0, lastWhole=-1;
 const $=id=>document.getElementById(id);
 const NUM=['','one','two','three','four','five','six','seven','eight','nine','ten'];
-function buildCadence(p){ if(p._ev) return; const ev={}; let t=0;
+function buildCadence(p){ if(p._ev) return; const ev={}; let t=0; const silent=!!p.silent;
   for(let r=1;r<=p.reps;r++){ for(const s of p.seg){ const label=s[0], dur=s[1], cnt=(s[2]!==false);
     for(let k=0;k<dur;k++){
       let n, sy;
-      if(cnt){ n=k+1; sy=(k===0?label+', ':'')+NUM[k+1]; }
+      if(cnt){ n=k+1; sy = silent ? (k===0?label:'') : ((k===0?label+', ':'')+NUM[k+1]); }
       else { n=r; sy=(k===0?label:''); }
       ev[t]={label:label.toUpperCase(), n:n, say:sy, rep:r}; t++; } } }
   p._total=t; p._ev=ev; }
