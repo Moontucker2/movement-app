@@ -117,11 +117,16 @@ function scoreVoice(v){ const n=(v.name||'').toLowerCase(); let s=0;
   if(/online|natural|neural|premium|enhanced/.test(n)) s+=30;
   if((v.lang||'').toLowerCase()==='en-us') s+=5;
   if(v.localService===false) s+=3; return s; }
+const WANT=['zira','david','mark'];
 function loadVoices(){ const all=speechSynthesis.getVoices().filter(v=>(v.lang||'').toLowerCase().startsWith('en'));
-  if(!all.length) return; VOICES=all.slice().sort((a,b)=>scoreVoice(b)-scoreVoice(a));
+  if(!all.length) return;
+  let list=[]; for(const w of WANT){ const v=all.find(x=>x.name.toLowerCase().includes(w)); if(v) list.push(v); }
+  if(!list.length) list=all.slice().sort((a,b)=>scoreVoice(b)-scoreVoice(a)); // device has none of the three
+  VOICES=list;
   const sel=document.getElementById('voiceSel'); sel.innerHTML='';
   VOICES.forEach((v,i)=>{ const o=document.createElement('option'); o.value=i;
-    o.textContent=v.name.replace(/ \(.*\)/,'')+(v.localService===false?' \u2601':''); sel.appendChild(o); });
+    const w=WANT.find(x=>v.name.toLowerCase().includes(x));
+    o.textContent = w ? w[0].toUpperCase()+w.slice(1) : v.name.replace(/ \(.*\)/,''); sel.appendChild(o); });
   if(!chosen){ chosen=VOICES[0]; sel.value=0; } else { const k=VOICES.indexOf(chosen); if(k>=0) sel.value=k; } }
 if('speechSynthesis' in window){ speechSynthesis.onvoiceschanged=loadVoices; loadVoices(); }
 document.getElementById('voiceSel').addEventListener('change',function(){ chosen=VOICES[+this.value]||null;
